@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-TW" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="google" content="notranslate">
+    <title>CodeGuard Pro - V37 Private Comm</title>
+    
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #020617; color: #f8fafc; margin: 0; overflow-x: hidden; }
+        .glass { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(24px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .boss-glow { box-shadow: inset 0 0 100px rgba(79, 70, 229, 0.2); border: 1px solid rgba(99, 102, 241, 0.4) !important; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .cyber-font { font-family: 'Share Tech Mono', monospace; }
+        .glitch-active { animation: glitch-skew 0.4s infinite; }
+        @keyframes glitch-skew { 0% { transform: skew(0deg); } 20% { transform: skew(-3deg); filter: hue-rotate(90deg); } 100% { transform: skew(0deg); } }
+        .radiation-alert { animation: rad-flash 0.5s infinite alternate; }
+        @keyframes rad-flash { 0% { background-color: rgba(234, 179, 8, 0.1); } 100% { background-color: rgba(234, 179, 8, 0.3); } }
+        .chat-bubble-ai { border-bottom-left-radius: 4px; }
+        .chat-bubble-user { border-bottom-right-radius: 4px; }
+        video { transform: scaleX(-1); } 
+        .no-mirror { transform: scaleX(1); }
+        @keyframes breathe { 0%, 100% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.5); opacity: 1; } }
+        .animate-breathe { animation: breathe 8s ease-in-out infinite; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBG2HmSep_hUG81voxMqCM11iaQv6yOhto",
+            authDomain: "liam-c1e0a.firebaseapp.com",
+            projectId: "liam-c1e0a",
+            storageBucket: "liam-c1e0a.firebasestorage.app",
+            messagingSenderId: "827938910274",
+            appId: "1:827938910274:web:4c56083a765952f0f67ddb",
+            measurementId: "G-902Y1855SN"
+        };
+
+        const Icon = ({ name, size = 20, className = "" }) => {
+            const svgs = {
+                shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>, plus: <><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>, trash: <><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></>, eye: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></>, eyeOff: <><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></>, power: <><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></>, bot: <><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></>, messageSquare: <><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></>, send: <><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></>, clock: <><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>, users: <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>, x: <><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>, globe: <><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></>, cpu: <><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3m6-3v3M9 20v3m6-3v3m5-11h3m-3 5h3M1 9h3m-3 5h3"/></>, terminal: <><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></>, key: <><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></>, settings: <><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></>, alert: <><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></>, camera: <><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></>, video: <><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></>, monitor: <><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></>, list: <><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></>, calendar: <><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></>, type: <><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></>, speaker: <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></>, hash: <><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></>, checkCircle: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></>, grid: <><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></>, music: <><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></>, coffee: <><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></>, radio: <><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48 0a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></>, activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            };
+            return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{svgs[name]}</svg>;
+        };
+
+        const sharedSafetyScore = (text) => {
+            if (!text) return 0;
+            let score = 0;
+            if (text.length >= 12) score += 40; else if (text.length >= 8) score += 20;
+            if (/[A-Z]/.test(text)) score += 20; if (/[!@#$%^&*(),.?":{}|<>]/.test(text)) score += 20; if (/[0-9]/.test(text)) score += 20;
+            const weak = ['1234', '123456', 'password', '1111'];
+            if (weak.includes(text.toLowerCase())) score = 5;
+            return Math.min(score, 100);
+        };
+
+        const filterBadWords = (text) => {
+            const badWords = ['fuck', 'shit', 'bitch', 'asshole', '靠北', '幹', '垃圾', '白痴', '笨蛋', '智障'];
+            let result = text;
+            badWords.forEach(word => { const regex = new RegExp(word, 'gi'); result = result.replace(regex, '***'); });
+            return result;
+        };
+
+        const localAIEngine = {
+            generate: () => {
+                const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+";
+                let pwd = ""; for (let i = 0; i < 16; i++) pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+                return pwd;
+            }
+        };
+
+        const App = () => {
+            const [dbReady, setDbReady] = useState(false);
+            const [isCloud, setIsCloud] = useState(false);
+            const [view, setView] = useState('landing'); 
+            const [toolTab, setToolTab] = useState('hacker');
+            
+            const [appUser, setAppUser] = useState(() => JSON.parse(localStorage.getItem('cg_user_v37')) || null);
+            const [allCodes, setAllCodes] = useState([]);
+            const [allUsers, setAllUsers] = useState([]); 
+            const [alerts, setAlerts] = useState([]); 
+            
+            const [toast, setToast] = useState('');
+            const [revealedIds, setRevealedIds] = useState([]);
+
+            const [isChatOpen, setIsChatOpen] = useState(false);
+            const [chatInput, setChatInput] = useState('');
+            const [chatHistory, setChatHistory] = useState([{ role: 'ai', text: '您好！我是 V37 極簡私密版的 AI。為了保護您的隱私，公開的世界聊天室已經關閉，您現在可以完全享受私密的點對點通訊了！' }]);
+            const [isAiTyping, setIsAiTyping] = useState(false);
+            const chatEndRef = useRef(null);
+
+            // ================= WebRTC 視訊/螢幕分享變數 =================
+            const localVideoRef = useRef(null);
+            const remoteVideoRef = useRef(null);
+            const [pc, setPc] = useState(null);
+            const [callMode, setCallMode] = useState(''); // '', 'created', 'joined'
+            const [currentCallId, setCurrentCallId] = useState('');
+            const [joinCallIdInput, setJoinCallIdInput] = useState('');
+            const [isScreenSharing, setIsScreenSharing] = useState(false);
+
+            // ================= 21 大工具的變數 =================
+            const [inputMinutes, setInputMinutes] = useState(25);
+            const [timerSeconds, setTimerSeconds] = useState(1500);
+            const [isTimerRunning, setIsTimerRunning] = useState(false);
+            const [hackerText, setHackerText] = useState('');
+            const hackerTextRef = useRef(null);
+            const [hexLines, setHexLines] = useState([]);
+            const [isHexing, setIsHexing] = useState(false);
+            const [cipherInput, setCipherInput] = useState('');
+            const [cipherOutput, setCipherOutput] = useState('');
+            const [bruteInput, setBruteInput] = useState('');
+            const [bruteState, setBruteState] = useState('idle');
+            const [bruteVisual, setBruteVisual] = useState('');
+            const [pickerInput, setPickerInput] = useState('Alice, Bob, Charlie');
+            const [pickerResult, setPickerResult] = useState('');
+            const [packets, setPackets] = useState([]);
+            const [isSniffing, setIsSniffing] = useState(false);
+            const [dnaSeq, setDnaSeq] = useState('IDLE');
+            const [isDnaing, setIsDnaing] = useState(false);
+            const [orbitLog, setOrbitLog] = useState([]);
+            const [isOrbiting, setIsOrbiting] = useState(false);
+            const [glitchMode, setGlitchMode] = useState(false);
+            const [radAlert, setRadAlert] = useState(false);
+            const [blackholeActive, setBlackholeActive] = useState(false);
+
+            const [todos, setTodos] = useState([]);
+            const [newTodo, setNewTodo] = useState('');
+            const [qrInput, setQrInput] = useState('CodeGuard Pro');
+            const [countDate, setCountDate] = useState('2026-06-30');
+            const [countRes, setCountRes] = useState('');
+            const [wordText, setWordText] = useState('');
+            const [ttsText, setTtsText] = useState('歡迎使用系統');
+            const [unitVal, setUnitVal] = useState('');
+            const [passTest, setPassTest] = useState('');
+            const [palette, setPalette] = useState(['#0f172a','#0f172a','#0f172a','#0f172a','#0f172a']);
+            const [pixels, setPixels] = useState(Array(64).fill('transparent'));
+            const [wnPlaying, setWnPlaying] = useState(false);
+
+            // 認證與設定
+            const [nT, setNT] = useState('');
+            const [nC, setNC] = useState('');
+            const [fUname, setFUname] = useState(''); 
+            const [fEmail, setFEmail] = useState(''); 
+            const [fPass, setFPass] = useState('');   
+            const [fSecret, setFSecret] = useState(''); 
+            const [showPass, setShowPass] = useState(false); 
+            const [authMode, setAuthMode] = useState('login'); 
+            const [isLockdown, setIsLockdown] = useState(false);
+            const [isAuthLoading, setIsAuthLoading] = useState(false); 
+            const [editName, setEditName] = useState('');
+            const [editEmail, setEditEmail] = useState('');
+            const [editPass, setEditPass] = useState('');
+            const [editSecret, setEditSecret] = useState(''); 
+
+            const avgSafety = useMemo(() => {
+                if(!appUser) return 0;
+                const myCodes = allCodes.filter(c => c.ownerUid === appUser.uid);
+                if (myCodes.length === 0) return 0;
+                return Math.round(myCodes.reduce((a, b) => a + (b.safety || 50), 0) / myCodes.length);
+            }, [allCodes, appUser]);
+
+            const triggerAIGenerate = () => { setNC(localAIEngine.generate()); showToast("✨ 代碼已生成"); };
+            const logSecurityAlert = async (actionDesc) => {
+                if (isCloud && window.db && appUser) await window.db.collection("alerts").add({ username: appUser.username, action: actionDesc, t: Date.now() });
+            };
+            const handleHackerType = () => {
+                const snip = ["void *ptr = malloc(0x1000);", "connect(fd, &srv, sizeof(srv));", "execve(\"/bin/sh\", 0, 0);"];
+                setHackerText(prev => (prev + snip[Math.floor(Math.random() * snip.length)] + "\n").slice(-800));
+                if (hackerTextRef.current) hackerTextRef.current.scrollTop = hackerTextRef.current.scrollHeight;
+            };
+
+            useEffect(() => {
+                if (appUser && isCloud && window.db) {
+                    let activityStr = '';
+                    if (view === 'dashboard') activityStr = '👀 查看金庫';
+                    else if (view === 'comms') activityStr = '📞 私密通話中';
+                    else if (view === 'profile') activityStr = '⚙️ 修改設定';
+                    else if (view === 'tools') activityStr = toolTab === 'hacker' ? '💻 Hi客工具' : toolTab === 'utility' ? '⏱️ 教學工具' : '🎨 創意實驗室';
+                    else if (view === 'admin') activityStr = '👑 巡視中心';
+                    window.db.collection("customRegistry").doc(appUser.uid).update({ currentActivity: activityStr, lastActive: Date.now() }).catch(e => console.log(""));
+                }
+            }, [view, toolTab, appUser, isCloud]);
+
+            useEffect(() => {
+                if (!firebaseConfig.apiKey) { setDbReady(true); return; }
+                try {
+                    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+                    const db = firebase.firestore();
+                    window.db = db;
+                    
+                    firebase.auth().signInAnonymously().then(() => {
+                        setIsCloud(true); setDbReady(true);
+                        db.collection("vault").onSnapshot(s => setAllCodes(s.docs.map(d => ({id: d.id, ...d.data()}))));
+                        db.collection("customRegistry").onSnapshot(s => setAllUsers(s.docs.map(d => d.data())));
+                        db.collection("alerts").orderBy("t", "desc").limit(20).onSnapshot(s => setAlerts(s.docs.map(d => ({id: d.id, ...d.data()}))));
+                        db.collection("system").doc("status").onSnapshot(d => { if(d.exists) setIsLockdown(d.data().lockdown); });
+                    }).catch(e => { setIsCloud(false); setDbReady(true); });
+                } catch (e) { setDbReady(true); showToast("Firebase 載入失敗"); }
+            }, []);
+
+            const showToast = (m) => { setToast(m); setTimeout(()=>setToast(''), 4000); };
+
+            const handleCustomAuth = async () => {
+                setIsAuthLoading(true);
+                try {
+                    if (authMode === 'signup') {
+                        if (!fUname || !fPass || !fSecret) { setIsAuthLoading(false); return showToast("❌ 請填寫帳號、密碼與通關密語！"); }
+                        if (fPass.length < 4) { setIsAuthLoading(false); return showToast("❌ 密碼必須至少 4 個字元！"); }
+                        const exists = allUsers.find(u => u.username === fUname);
+                        if (exists) { setIsAuthLoading(false); return showToast("❌ 帳號已經被註冊過了喔！"); }
+
+                        const isBoss = fUname === '1030603';
+                        const newUser = { uid: 'u_' + Date.now(), username: fUname, email: fEmail || '未提供', password: fPass, secretPhrase: fSecret, role: isBoss ? 'admin' : 'user', banned: false, currentActivity: '剛註冊', lastActive: Date.now() };
+                        if (isCloud && window.db) await window.db.collection("customRegistry").doc(newUser.uid).set(newUser);
+                        setAppUser(newUser); localStorage.setItem('cg_user_v37', JSON.stringify(newUser));
+                        showToast("✅ 註冊成功，歡迎加入！"); setView('dashboard');
+                    } else if (authMode === 'login') {
+                        if (!fUname || !fPass) { setIsAuthLoading(false); return showToast("❌ 請填寫帳號與密碼！"); }
+                        const user = allUsers.find(u => u.username === fUname && u.password === fPass);
+                        if (user) {
+                            if (user.banned) { setIsAuthLoading(false); return showToast("🚨 您的帳號已被凍結！"); }
+                            setAppUser(user); localStorage.setItem('cg_user_v37', JSON.stringify(user)); showToast("✅ 登入成功！"); setView('dashboard');
+                        } else showToast("❌ 帳號或密碼錯誤！");
+                    } else if (authMode === 'reset') {
+                        if (!fUname || !fSecret) { setIsAuthLoading(false); return showToast("❌ 請輸入帳號與通關密語！"); }
+                        const user = allUsers.find(u => u.username === fUname && u.secretPhrase === fSecret);
+                        if (user) { alert(`🕵️ 驗證成功！\n\n您的帳號：${user.username}\n您的密碼：${user.password}`); setAuthMode('login'); } 
+                        else showToast("❌ 帳號或通關密語錯誤！");
+                    }
+                } catch (err) { showToast("❌ 系統發生錯誤"); }
+                setIsAuthLoading(false);
+            };
+
+            const handleUpdateProfile = async () => {
+                if (!editSecret || editSecret !== appUser.secretPhrase) return showToast("❌ 通關密語錯誤，無法修改！");
+                if (editPass && editPass.length < 4) return showToast("❌ 新密碼必須至少 4 個字元！");
+                try {
+                    const updates = {};
+                    if (editName) updates.username = editName; if (editEmail) updates.email = editEmail; if (editPass) updates.password = editPass;
+                    if (Object.keys(updates).length === 0) return showToast("沒有輸入任何修改");
+                    if (isCloud && window.db) await window.db.collection("customRegistry").doc(appUser.uid).update(updates);
+                    const updatedUser = { ...appUser, ...updates };
+                    setAppUser(updatedUser); localStorage.setItem('cg_user_v37', JSON.stringify(updatedUser));
+                    setEditName(''); setEditEmail(''); setEditPass(''); setEditSecret(''); showToast("✅ 個人資料已更新！");
+                } catch (e) { showToast("❌ 更新失敗"); }
+            };
+
+            const handleLogout = () => {
+                if (appUser && isCloud && window.db) window.db.collection("customRegistry").doc(appUser.uid).update({ currentActivity: '離線' });
+                setAppUser(null); localStorage.removeItem('cg_user_v37'); setView('landing'); showToast("已登出系統");
+            };
+
+            const handleSave = async () => {
+                if (!nT || !nC) return showToast("標題和內容不能為空");
+                const data = { title: nT, content: nC, ownerUid: appUser.uid, safety: sharedSafetyScore(nC), t: Date.now() };
+                if (isCloud && window.db) await window.db.collection("vault").add(data);
+                setNT(''); setNC(''); showToast("✅ 儲存成功");
+            };
+
+            const toggleReveal = (id) => { setRevealedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]); };
+
+            const handleCopy = (text) => {
+                const fallbackCopy = (str) => {
+                    const textArea = document.createElement("textarea"); textArea.value = str; textArea.style.top = "0"; textArea.style.left = "0"; textArea.style.position = "fixed";
+                    document.body.appendChild(textArea); textArea.focus(); textArea.select();
+                    try { document.execCommand('copy'); showToast("✅ 已強制複製明文"); } catch (err) { showToast("❌ 複製失敗"); } document.body.removeChild(textArea);
+                };
+                if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => showToast("✅ 已複製明文")).catch(() => fallbackCopy(text));
+                else fallbackCopy(text);
+            };
+
+            // ================= WebRTC 核心 (移除大廳廣播) =================
+            const startWebRTCCall = async (type) => {
+                if (!isCloud || !window.db) return showToast("尚未連線到雲端，無法建立通話");
+                const newPc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+                setPc(newPc);
+                
+                let stream;
+                try {
+                    if (type === 'screen') { stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); setIsScreenSharing(true); } 
+                    else { stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true }); setIsScreenSharing(false); }
+                } catch (e) { return alert("❌ 無法取得攝影機或螢幕授權！\n\n如果您是在本地端測試，請確保瀏覽器允許權限，或使用 localhost。若仍不行，請部署至 Vercel 或 GitHub Pages。"); }
+                
+                stream.getTracks().forEach(track => newPc.addTrack(track, stream));
+                if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+                newPc.ontrack = e => { if (remoteVideoRef.current) remoteVideoRef.current.srcObject = e.streams[0]; };
+                
+                const callDoc = window.db.collection('calls').doc();
+                const offerCandidates = callDoc.collection('offerCandidates');
+                const answerCandidates = callDoc.collection('answerCandidates');
+                
+                newPc.onicecandidate = e => { e.candidate && offerCandidates.add(e.candidate.toJSON()); };
+                
+                const offerDescription = await newPc.createOffer();
+                await newPc.setLocalDescription(offerDescription);
+                await callDoc.set({ offer: { sdp: offerDescription.sdp, type: offerDescription.type }, callerName: appUser.username });
+                
+                setCurrentCallId(callDoc.id); setCallMode('created'); 
+                showToast(`✅ 房間已建立！請將代碼私下傳給朋友：${callDoc.id}`);
+                
+                callDoc.onSnapshot(snapshot => {
+                    const data = snapshot.data();
+                    if (!newPc.currentRemoteDescription && data?.answer) newPc.setRemoteDescription(new RTCSessionDescription(data.answer));
+                });
+                answerCandidates.onSnapshot(snapshot => { snapshot.docChanges().forEach(change => { if (change.type === 'added') newPc.addIceCandidate(new RTCIceCandidate(change.doc.data())); }); });
+            };
+
+            const joinWebRTCCall = async () => {
+                if (!joinCallIdInput) return showToast("請輸入通話代碼");
+                const callDoc = window.db.collection('calls').doc(joinCallIdInput);
+                const callData = (await callDoc.get()).data();
+                if (!callData) return showToast("❌ 找不到該代碼，可能通話已結束");
+                
+                const newPc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+                setPc(newPc);
+                let stream;
+                try { stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true }); setIsScreenSharing(false); } 
+                catch (e) { return alert("❌ 無法取得攝影機授權！"); }
+                
+                stream.getTracks().forEach(track => newPc.addTrack(track, stream));
+                if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+                newPc.ontrack = e => { if (remoteVideoRef.current) remoteVideoRef.current.srcObject = e.streams[0]; };
+                
+                const offerCandidates = callDoc.collection('offerCandidates');
+                const answerCandidates = callDoc.collection('answerCandidates');
+                newPc.onicecandidate = e => { e.candidate && answerCandidates.add(e.candidate.toJSON()); };
+                
+                await newPc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+                const answerDescription = await newPc.createAnswer();
+                await newPc.setLocalDescription(answerDescription);
+                await callDoc.update({ answer: { sdp: answerDescription.sdp, type: answerDescription.type } });
+                
+                offerCandidates.onSnapshot(snapshot => { snapshot.docChanges().forEach(change => { if (change.type === 'added') newPc.addIceCandidate(new RTCIceCandidate(change.doc.data())); }); });
+                
+                setCurrentCallId(joinCallIdInput); setCallMode('joined'); showToast(`✅ 成功加入 ${callData.callerName} 的通話`);
+            };
+
+            const endWebRTCCall = () => {
+                if (pc) { pc.close(); setPc(null); }
+                if (localVideoRef.current?.srcObject) localVideoRef.current.srcObject.getTracks().forEach(t => t.stop());
+                setCallMode(''); setCurrentCallId(''); setJoinCallIdInput(''); setIsScreenSharing(false);
+            };
+
+            // 恢復的工具函數
+            const genPalette = () => { const c = []; for(let i=0; i<5; i++) c.push('#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0')); setPalette(c); };
+            const togglePixel = (i) => { const newP = [...pixels]; newP[i] = newP[i] === 'transparent' ? '#38bdf8' : 'transparent'; setPixels(newP); };
+            const playTTS = () => { if('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(ttsText); u.lang = 'zh-TW'; window.speechSynthesis.speak(u); } else showToast("瀏覽器不支援"); };
+
+            useEffect(() => {
+                let inv;
+                if (isTimerRunning && timerSeconds > 0) inv = setInterval(() => setTimerSeconds(s => s - 1), 1000);
+                else if (timerSeconds === 0 && isTimerRunning) { setIsTimerRunning(false); showToast("⏰ 時間到！"); }
+                return () => clearInterval(inv);
+            }, [isTimerRunning, timerSeconds]);
+
+            // 倒數日曆
+            useEffect(() => {
+                const inv = setInterval(() => {
+                    const diff = new Date(countDate).getTime() - new Date().getTime();
+                    if(diff > 0) {
+                        const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+                        const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+                        setCountRes(`剩餘 ${d} 天 ${h} 小時`);
+                    } else setCountRes('已到達目標時間！');
+                }, 1000);
+                return () => clearInterval(inv);
+            }, [countDate]);
+
+            const handleChatSubmit = (e) => {
+                e.preventDefault();
+                if(!chatInput.trim()) return;
+                const newChat = [...chatHistory, {role: 'user', text: chatInput}];
+                setChatHistory(newChat); setChatInput(''); setIsAiTyping(true);
+
+                setTimeout(() => {
+                    let reply = "";
+                    const q = chatInput.toLowerCase();
+                    if (/密碼|機密|秘密|secret|password|看|金庫/.test(q)) reply = "🚨 絕對防禦警告：我沒有權限讀取金庫，也不會透露任何人的密碼。";
+                    else if (/通訊加密器|加密|cipher/.test(q)) reply = "「通訊加密器」是利用 Base64 編碼技術，將您輸入的明文轉換成亂碼。";
+                    else if (/暴力破解|brute/.test(q)) reply = "「暴力破解模擬器」會用極高的速度隨機生成各種字元組合來嘗試配對密碼。";
+                    else if (/通關密語|忘記密碼/.test(q)) reply = "如果您忘記密碼，可以在登入頁面點選「找回密碼」，輸入您註冊時設定的「通關密語」，系統就會將密碼顯示給您看喔！";
+                    else if (/視訊|螢幕分享|通話|call|screen/.test(q)) reply = "這版移除了公開大廳，您可以直接在通訊中心點擊發起私密通話，然後把代碼私下貼給朋友，這樣最安全！";
+                    else if (/聊天|大廳|廣播/.test(q)) reply = "為了保護您的隱私，這版我們砍掉了公開的世界大廳，回歸最純粹安全的點對點(P2P)私密通訊。";
+                    else if (/工具|功能|tool|放鬆|教學|畫畫|抽籤|進制/.test(q)) reply = "所有的 21 個工具全部回歸啦！現在包含待辦事項、字數統計、QR Code 生成、進制轉換、隨機色票等。去工具中心看看！";
+                    else if (/你好|哈囉|hello|hi/.test(q)) reply = "您好呀！我是 V37 極簡私密版的 AI 助理。";
+                    else {
+                        const randomReplies = ["您可以試試看我們最新的「螢幕分享」功能喔！", "如果您怕忘記密碼，千萬要記好您的「通關密語」。", "所有的教學工具都在工具中心裡了，快去玩玩看！"];
+                        reply = randomReplies[Math.floor(Math.random() * randomReplies.length)];
+                    }
+                    setChatHistory([...newChat, {role: 'ai', text: reply}]);
+                    setIsAiTyping(false);
+                }, 800);
+            };
+            useEffect(() => { if(chatEndRef.current) chatEndRef.current.scrollIntoView({ behavior: 'smooth' }); }, [chatHistory, isAiTyping]);
+
+            useEffect(() => { let inv; if (isHexing) inv = setInterval(() => setHexLines(p => [`0x${Math.random().toString(16).slice(2,10).toUpperCase()} ${Math.random().toString(16).slice(2,12).toUpperCase()}`, ...p].slice(0, 8)), 100); else setHexLines([]); return () => clearInterval(inv); }, [isHexing]);
+            useEffect(() => { let inv; if (isSniffing) inv = setInterval(() => setPackets(p => [`[TCP] ${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.X.X -> 443`, ...p].slice(0, 8)), 300); else setPackets([]); return () => clearInterval(inv); }, [isSniffing]);
+            useEffect(() => { let inv; if (isDnaing) inv = setInterval(() => { const dna = ['A','T','C','G']; let seq = ''; for(let i=0; i<16; i++) seq += dna[Math.floor(Math.random()*4)] + ' '; setDnaSeq(seq); }, 100); else setDnaSeq('IDLE'); return () => clearInterval(inv); }, [isDnaing]);
+            useEffect(() => { let inv; if (isOrbiting) inv = setInterval(() => setOrbitLog(p => [`[SAT-${Math.floor(Math.random()*99)}] ALT: ${Math.floor(Math.random()*500)+300}km`, ...p].slice(0, 6)), 400); else setOrbitLog([]); return () => clearInterval(inv); }, [isOrbiting]);
+
+            if (!dbReady) return <div className="h-screen bg-slate-950 flex items-center justify-center text-indigo-400 font-bold">CONNECTING CLOUD...</div>;
+
+            return (
+                <div className={`min-h-screen relative overflow-x-hidden bg-slate-950 ${glitchMode ? 'glitch-active' : ''} ${radAlert ? 'radiation-alert' : ''}`}>
+                    {blackholeActive && <div className="fixed inset-0 z-50 bg-black animate-pulse flex items-center justify-center"><div className="w-40 h-40 bg-indigo-500 rounded-full blur-3xl animate-ping"></div></div>}
+                    <nav className="glass border-b border-slate-800 p-3 md:p-4 sticky top-0 z-40">
+                        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-3">
+                            <div className="flex items-center gap-2 cursor-pointer w-full md:w-auto" onClick={() => setView('landing')}>
+                                <div className="bg-indigo-600 p-1.5 rounded-lg text-white"><Icon name="shield" size={18}/></div>
+                                <span className="font-black text-xl italic text-white">CodeGuard Pro</span>
+                            </div>
+                            <div className="flex items-center gap-2 md:gap-3 overflow-x-auto w-full md:w-auto pb-1 md:pb-0 scrollbar-hide">
+                                {appUser ? (isCloud ? <span className="text-[10px] text-emerald-400 border border-emerald-500/30 px-2 py-1 rounded font-bold whitespace-nowrap">CLOUD LIVE</span> : <span className="text-[10px] text-red-400 whitespace-nowrap">OFFLINE</span>) : (<span className="text-[10px] text-slate-400 border border-slate-700 px-2 py-1 rounded whitespace-nowrap">等待登入</span>)}
+                                {appUser && <button onClick={() => setView('dashboard')} className={`text-sm font-bold whitespace-nowrap px-3 py-1 rounded-lg ${view==='dashboard'?'bg-slate-800 text-white':'text-slate-400'}`}>個人金庫</button>}
+                                {appUser && <button onClick={() => setView('comms')} className={`text-sm font-bold whitespace-nowrap px-3 py-1 rounded-lg ${view==='comms'?'bg-blue-900/30 text-blue-400':'text-slate-400'}`}>通訊中心</button>}
+                                {appUser && <button onClick={() => setView('tools')} className={`text-sm font-bold whitespace-nowrap px-3 py-1 rounded-lg ${view==='tools'?'bg-emerald-900/30 text-emerald-400':'text-slate-400'}`}>工具箱</button>}
+                                {appUser && <button onClick={() => setView('profile')} className={`text-sm font-bold whitespace-nowrap px-3 py-1 rounded-lg ${view==='profile'?'bg-purple-900/30 text-purple-400':'text-slate-400'}`}><Icon name="settings" size={16} className="inline mb-0.5"/> 設定</button>}
+                                {appUser?.role === 'admin' && <button onClick={() => setView('admin')} className={`text-sm font-bold whitespace-nowrap px-3 py-1 rounded-lg ${view==='admin'?'bg-amber-900/30 text-amber-400':'text-amber-600/50 hover:text-amber-500'}`}>指揮中心</button>}
+                                {appUser && <button onClick={handleLogout} className="text-red-400 ml-2"><Icon name="power" size={18}/></button>}
+                            </div>
+                        </div>
+                    </nav>
+
+                    <main className="max-w-7xl mx-auto p-4 md:p-8">
+                        {view === 'landing' && (
+                            <div className="text-center py-12 md:py-20 animate-in fade-in">
+                                <h1 className="text-5xl md:text-8xl font-black text-white italic mb-6">全網制霸<br/><span className="text-indigo-500">雲端中樞</span></h1>
+                                <p className="text-sm md:text-base text-slate-400 max-w-xl mx-auto mb-10 px-4">V37 極簡私密版。移除大廳干擾，回歸點對點最高隱私的通訊與 21 大工具箱。</p>
+                                <button onClick={() => setView('auth')} className="bg-white text-black px-10 md:px-12 py-3 md:py-4 rounded-full font-black text-lg md:text-xl shadow-xl hover:scale-105 transition-transform">進入系統</button>
+                            </div>
+                        )}
+
+                        {view === 'auth' && (
+                            <div className="max-w-sm mx-auto glass p-6 md:p-8 rounded-3xl space-y-4 mt-10 shadow-2xl">
+                                <h2 className="text-2xl font-black text-center text-white">{authMode === 'login' ? '登入系統' : authMode === 'signup' ? '註冊帳號' : '找回密碼'}</h2>
+                                <input value={fUname} onChange={e=>setFUname(e.target.value)} placeholder="輸入您的帳號名稱" className="w-full bg-slate-900 p-3 rounded-xl border border-slate-800 text-white outline-none text-sm" disabled={isAuthLoading} />
+                                {authMode === 'signup' && (<input value={fEmail} onChange={e=>setFEmail(e.target.value)} placeholder="信箱 (選填)" className="w-full bg-slate-900 p-3 rounded-xl border border-slate-800 text-white outline-none text-sm" disabled={isAuthLoading} />)}
+                                {authMode !== 'reset' && (
+                                    <div className="relative">
+                                        <input type={showPass ? 'text' : 'password'} value={fPass} onChange={e=>setFPass(e.target.value)} placeholder="設定密碼 (至少 4 個字元)" className="w-full bg-slate-900 p-3 rounded-xl border border-slate-800 text-white outline-none text-sm pr-10" disabled={isAuthLoading} />
+                                        <button onClick={() => setShowPass(!showPass)} className="absolute right-3 top-3 text-slate-400 hover:text-white"><Icon name={showPass ? 'eyeOff' : 'eye'} size={18} /></button>
+                                    </div>
+                                )}
+                                {(authMode === 'signup' || authMode === 'reset') && (
+                                    <div className="relative">
+                                        <div className="absolute left-3 top-3 text-amber-500"><Icon name="key" size={18}/></div>
+                                        <input value={fSecret} onChange={e=>setFSecret(e.target.value)} placeholder={authMode === 'signup' ? "設定「通關密語」(忘記密碼用)" : "輸入您的「通關密語」"} className="w-full bg-amber-900/10 p-3 pl-10 rounded-xl border border-amber-500/30 text-amber-400 outline-none text-sm" disabled={isAuthLoading} />
+                                    </div>
+                                )}
+                                <button onClick={handleCustomAuth} disabled={isAuthLoading} className="w-full bg-indigo-600 py-3 rounded-xl font-bold text-white text-sm disabled:opacity-50">
+                                    {isAuthLoading ? '處理中...' : (authMode === 'login' ? '登入' : authMode === 'signup' ? '註冊帳號' : '顯示我的密碼')}
+                                </button>
+                                <div className="flex justify-between text-xs text-slate-500 pt-2">
+                                    {authMode === 'login' ? (<><span className="cursor-pointer hover:text-indigo-400" onClick={()=>setAuthMode('signup')}>去註冊</span><span className="cursor-pointer hover:text-amber-400" onClick={()=>setAuthMode('reset')}>忘記密碼？</span></>) : (<span className="cursor-pointer hover:text-indigo-400 w-full text-center" onClick={()=>setAuthMode('login')}>返回登入畫面</span>)}
+                                </div>
+                            </div>
+                        )}
+
+                        {view === 'profile' && appUser && (
+                            <div className="max-w-xl mx-auto glass p-6 md:p-8 rounded-3xl space-y-6 animate-in slide-in-from-bottom-5">
+                                <div className="flex items-center gap-4 border-b border-slate-800 pb-4">
+                                    <div className="w-16 h-16 bg-purple-600 rounded-full flex items-center justify-center text-2xl font-black text-white">{appUser.username.charAt(0).toUpperCase()}</div>
+                                    <div><h2 className="text-2xl font-black text-white">{appUser.username}</h2><p className="text-purple-400 text-sm">角色: {appUser.role === 'admin' ? '👑 最高領主' : '一般成員'}</p></div>
+                                </div>
+                                <div className="space-y-4">
+                                    <h3 className="text-white font-bold">修改個人資料</h3>
+                                    <div><label className="text-xs text-slate-400 mb-1 block">新顯示名稱</label><input value={editName} onChange={e=>setEditName(e.target.value)} placeholder="保持空白則不修改" className="w-full bg-slate-900 p-3 rounded-xl border border-slate-800 text-white outline-none text-sm focus:border-purple-500" /></div>
+                                    <div><label className="text-xs text-slate-400 mb-1 block">新電子信箱</label><input value={editEmail} onChange={e=>setEditEmail(e.target.value)} placeholder={appUser.email || "尚未設定信箱"} className="w-full bg-slate-900 p-3 rounded-xl border border-slate-800 text-white outline-none text-sm focus:border-purple-500" /></div>
+                                    <div>
+                                        <label className="text-xs text-slate-400 mb-1 block">新密碼</label>
+                                        <div className="relative">
+                                            <input type={showPass ? 'text' : 'password'} value={editPass} onChange={e=>setEditPass(e.target.value)} placeholder="保持空白則不修改" className="w-full bg-slate-900 p-3 rounded-xl border border-slate-800 text-white outline-none text-sm pr-10 focus:border-purple-500" />
+                                            <button onClick={() => setShowPass(!showPass)} className="absolute right-3 top-3 text-slate-400 hover:text-white"><Icon name={showPass ? 'eyeOff' : 'eye'} size={18} /></button>
+                                        </div>
+                                    </div>
+                                    <div className="mt-6 pt-6 border-t border-slate-800">
+                                        <label className="text-xs text-amber-400 mb-1 block font-bold">⚠️ 請輸入原「通關密語」以授權修改</label>
+                                        <input value={editSecret} onChange={e=>setEditSecret(e.target.value)} type="password" placeholder="輸入通關密語..." className="w-full bg-amber-900/10 p-3 rounded-xl border border-amber-500/50 text-white outline-none text-sm focus:border-amber-400" />
+                                    </div>
+                                    <button onClick={handleUpdateProfile} className="w-full bg-purple-600 hover:bg-purple-500 transition-colors py-3 rounded-xl font-bold text-white text-sm mt-4 shadow-lg shadow-purple-900/50">儲存變更</button>
+                                </div>
+                            </div>
+                        )}
+
+                        {view === 'dashboard' && appUser && (
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 animate-in slide-in-from-bottom-5">
+                                <div className="lg:col-span-4 space-y-6">
+                                    <div className="glass p-5 md:p-6 rounded-3xl border-l-4 border-indigo-500">
+                                        <div className="flex justify-between items-center mb-4">
+                                            <h3 className="text-white font-bold flex items-center gap-2"><Icon name="plus" size={16}/> 新增機密</h3>
+                                            <button onClick={triggerAIGenerate} className="bg-indigo-500/20 text-indigo-400 px-2 py-1 rounded text-[10px] font-bold">✨ AI 生成</button>
+                                        </div>
+                                        <input value={nT} onChange={e=>setNT(e.target.value)} placeholder="標題" className="w-full bg-slate-900 p-3 rounded-xl mb-3 text-white text-sm outline-none border border-slate-800 focus:border-indigo-500" />
+                                        <textarea value={nC} onChange={e=>setNC(e.target.value)} placeholder="機密內容..." className="w-full bg-slate-900 p-3 rounded-xl mb-3 text-white font-mono text-sm h-28 outline-none border border-slate-800 focus:border-indigo-500" />
+                                        <button onClick={handleSave} className="w-full bg-indigo-600 py-3 rounded-xl font-bold text-white text-sm">寫入雲端金庫</button>
+                                    </div>
+                                    <div className="glass p-6 rounded-3xl text-center">
+                                        <p className="text-[10px] font-black uppercase text-indigo-400 mb-2">安全評級 (Safe Rate)</p>
+                                        <h4 className="text-5xl font-black text-white">{avgSafety}%</h4>
+                                        <div className="h-1 w-full bg-slate-800 rounded-full mt-4"><div className="h-full bg-indigo-500" style={{width:`${avgSafety}%`}}></div></div>
+                                    </div>
+                                </div>
+                                <div className="lg:col-span-8 pb-20">
+                                    {allCodes.filter(c=>c.ownerUid===appUser.uid).length === 0 ? <div className="py-20 text-center text-slate-600 font-bold bg-slate-900/30 rounded-3xl text-sm">金庫目前為空</div> : (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            {allCodes.filter(c=>c.ownerUid===appUser.uid).map(c => (
+                                                <div className="glass p-5 rounded-3xl flex flex-col" key={c.id}>
+                                                    <div className="flex justify-between items-start mb-3">
+                                                        <h4 className="font-bold text-white text-sm md:text-base truncate">{c.title}</h4>
+                                                        <button onClick={()=>toggleReveal(c.id)} className="text-indigo-400 p-1"><Icon name={revealedIds.includes(c.id) ? "eyeOff" : "eye"} size={16}/></button>
+                                                    </div>
+                                                    <div className="bg-slate-900 p-3 rounded-xl text-indigo-400 font-mono text-xs mb-4 min-h-[50px] break-all shadow-inner">{revealedIds.includes(c.id) ? c.content : "••••••••••••••••"}</div>
+                                                    <div className="flex gap-2">
+                                                        <button onClick={()=>handleCopy(c.content)} className="flex-1 bg-slate-800 hover:bg-indigo-600 transition-colors py-2 rounded-lg text-xs font-bold text-white">強制複製</button>
+                                                        <button onClick={()=>{if(isCloud && window.db) window.db.collection("vault").doc(c.id).delete(); else setAllCodes(allCodes.filter(x=>x.id!==c.id));}} className="text-red-400 p-2 bg-slate-800 rounded-lg hover:bg-red-900/50"><Icon name="trash" size={16}/></button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 🌐 通訊中心 (純 P2P 私密連線) */}
+                        {view === 'comms' && appUser && (
+                            <div className="max-w-4xl mx-auto glass rounded-3xl flex flex-col overflow-hidden animate-in zoom-in-95 border border-blue-500/30 h-[80vh]">
+                                <div className="bg-slate-900 flex relative border-b border-slate-800">
+                                    <button className={`flex-1 py-4 font-bold text-sm bg-teal-600 text-white`}><Icon name="video" size={18} className="inline mb-0.5 mr-2"/> 私密通訊中心</button>
+                                </div>
+
+                                <div className="flex-grow flex flex-col p-4 md:p-8 bg-slate-950 overflow-hidden relative">
+                                    {!callMode ? (
+                                        <div className="m-auto w-full max-w-md space-y-6">
+                                            <div className="glass p-6 rounded-3xl border border-teal-500/30 text-center shadow-2xl">
+                                                <h3 className="text-xl font-black text-white mb-2">建立私密連線</h3>
+                                                <p className="text-xs text-slate-400 mb-6">建立後請私下將代碼傳給朋友。</p>
+                                                <div className="flex gap-4">
+                                                    <button onClick={()=>startWebRTCCall('camera')} className="flex-1 bg-teal-600 hover:bg-teal-500 py-3 rounded-xl font-bold text-white text-sm flex items-center justify-center gap-2 transition-colors"><Icon name="camera"/> 視訊</button>
+                                                    <button onClick={()=>startWebRTCCall('screen')} className="flex-1 bg-indigo-600 hover:bg-indigo-500 py-3 rounded-xl font-bold text-white text-sm flex items-center justify-center gap-2 transition-colors"><Icon name="monitor"/> 螢幕</button>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-4 text-slate-600"><div className="h-px bg-slate-800 flex-grow"></div><span>或</span><div className="h-px bg-slate-800 flex-grow"></div></div>
+                                            <div className="glass p-6 rounded-3xl border border-slate-800 text-center">
+                                                <h3 className="text-xl font-black text-white mb-4">加入通話</h3>
+                                                <input value={joinCallIdInput} onChange={e=>setJoinCallIdInput(e.target.value)} placeholder="輸入朋友給的房間代碼" className="w-full bg-slate-900 p-3 rounded-xl text-center text-white outline-none text-sm mb-4 border border-slate-700 focus:border-blue-500" />
+                                                <button onClick={joinWebRTCCall} className="w-full bg-slate-800 hover:bg-slate-700 py-3 rounded-xl font-bold text-white text-sm transition-colors">連線加入</button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col h-full gap-4">
+                                            <div className="flex justify-between items-center bg-slate-900 p-3 rounded-2xl border border-slate-800">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+                                                    <span className="text-white font-bold text-sm hidden md:inline">安全連線中: <span className="text-teal-400 font-mono bg-slate-950 px-2 py-1 rounded select-all">{currentCallId}</span></span>
+                                                </div>
+                                                <button onClick={()=>{navigator.clipboard.writeText(currentCallId); showToast("代碼已複製");}} className="bg-slate-800 text-xs px-3 py-2 rounded-lg font-bold text-white hover:bg-slate-700">複製代碼給朋友</button>
+                                            </div>
+                                            
+                                            <div className="flex-grow flex gap-4 relative">
+                                                <div className="flex-grow bg-black rounded-3xl overflow-hidden border border-slate-800 relative flex items-center justify-center">
+                                                    <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full object-contain no-mirror"></video>
+                                                    <div className="absolute top-4 left-4 bg-black/50 text-white text-xs px-2 py-1 rounded backdrop-blur-sm">對方畫面</div>
+                                                </div>
+                                                <div className="absolute bottom-4 right-4 w-32 md:w-48 aspect-video bg-black rounded-xl overflow-hidden border-2 border-teal-500 shadow-2xl">
+                                                    <video ref={localVideoRef} autoPlay playsInline muted className={`w-full h-full object-cover ${isScreenSharing ? 'no-mirror' : ''}`}></video>
+                                                </div>
+                                            </div>
+                                            
+                                            <div className="flex justify-center gap-6 mt-2">
+                                                <button onClick={endWebRTCCall} className="w-14 h-14 bg-red-600 rounded-full flex items-center justify-center text-white shadow-[0_0_15px_rgba(220,38,38,0.5)] hover:scale-110 transition-transform"><Icon name="power" size={24}/></button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 工具中心 (21大工具) */}
+                        {view === 'tools' && (
+                            <div className="space-y-6 pb-20 animate-in zoom-in-95">
+                                <div className="flex flex-col lg:flex-row justify-between items-center border-b border-slate-800 pb-4 gap-4">
+                                    <h2 className="text-2xl md:text-3xl font-black text-white flex items-center gap-3"><Icon name="cpu" size={28} className="text-emerald-500"/> 工具中心</h2>
+                                    <div className="flex bg-slate-900 p-1 rounded-xl w-full md:w-auto overflow-x-auto">
+                                        <button onClick={()=>setToolTab('hacker')} className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap ${toolTab==='hacker'?'bg-emerald-600 text-white':'text-slate-400 hover:text-white'}`}>[Hi客專區]</button>
+                                        <button onClick={()=>setToolTab('utility')} className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap ${toolTab==='utility'?'bg-blue-600 text-white':'text-slate-400 hover:text-white'}`}>實用教學</button>
+                                        <button onClick={()=>setToolTab('gadgets')} className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap ${toolTab==='gadgets'?'bg-purple-600 text-white':'text-slate-400 hover:text-white'}`}>創意實驗室</button>
+                                    </div>
+                                </div>
+
+                                {/* [Hi客] */}
+                                {toolTab === 'hacker' && (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 animate-in fade-in">
+                                        <div className="glass p-5 rounded-3xl border border-slate-800 flex flex-col"><h3 className="text-base font-black text-emerald-400 mb-2 flex items-center gap-2"><Icon name="terminal"/> 通訊加密器</h3><textarea value={cipherInput} onChange={e => setCipherInput(e.target.value)} className="w-full bg-slate-950 p-2 rounded-lg font-mono text-xs text-white h-16 mb-2 outline-none" /><div className="flex gap-2 mb-2"><button onClick={()=>{try{setCipherOutput(btoa(encodeURIComponent(cipherInput)))}catch(e){}}} className="flex-1 py-1 bg-emerald-600/20 text-emerald-400 rounded text-xs font-bold">Encrypt</button><button onClick={()=>{try{setCipherOutput(decodeURIComponent(atob(cipherInput)))}catch(e){}}} className="flex-1 py-1 bg-amber-600/20 text-amber-400 rounded text-xs font-bold">Decrypt</button></div><div className="bg-slate-950 p-2 rounded-lg font-mono text-emerald-400 text-xs flex-grow break-all overflow-hidden">{cipherOutput || "..."}</div></div>
+                                        <div className="glass p-5 rounded-3xl border border-slate-800 flex flex-col min-h-[200px]"><h3 className="text-base font-black text-green-500 mb-2 flex items-center gap-2"><Icon name="terminal"/> 自動鍵盤</h3><textarea ref={hackerTextRef} value={hackerText} onChange={handleHackerType} className="w-full bg-slate-950 p-3 rounded-lg font-mono text-[10px] text-green-400 outline-none flex-grow resize-none scrollbar-hide" /></div>
+                                        <div className="glass p-5 rounded-3xl border border-slate-800 flex flex-col min-h-[200px]"><div className="flex justify-between items-center mb-2"><h3 className="text-base font-black text-cyan-400 flex items-center gap-2">記憶體傾印</h3><button onClick={() => setIsHexing(!isHexing)} className="text-[10px] bg-cyan-600/20 text-cyan-400 px-2 py-1 rounded">{isHexing ? 'STOP' : 'START'}</button></div><div className="bg-slate-950 p-3 rounded-lg font-mono text-[10px] text-cyan-400 flex-grow overflow-hidden">{hexLines.map((l, i) => <div key={i}>{l}</div>)}</div></div>
+                                        <div className="glass p-5 rounded-3xl border border-slate-800 flex flex-col"><h3 className="text-base font-black text-amber-500 mb-2 flex items-center gap-2"><Icon name="shield"/> 暴力破解</h3><input value={bruteInput} onChange={e => setBruteInput(e.target.value)} className="w-full bg-slate-950 p-2 rounded-lg font-mono text-xs text-white mb-2 outline-none" disabled={bruteState === 'cracking'} /><button onClick={() => { if(bruteInput){ setBruteState('cracking'); logSecurityAlert('啟動暴力破解模擬'); } }} className="w-full py-2 bg-amber-600/20 text-amber-500 rounded-lg text-xs font-bold mb-2" disabled={bruteState === 'cracking'}>{bruteState === 'cracking' ? 'CRACKING...' : 'START'}</button><div className={`bg-slate-950 p-2 rounded-lg font-mono text-xs text-center flex-grow flex items-center justify-center ${bruteState === 'done' ? 'text-amber-500' : 'text-slate-500'}`}>{bruteState === 'cracking' ? bruteVisual : bruteState === 'done' ? `[CRACKED] ${bruteVisual}` : "Wait..."}</div></div>
+                                        <div className="glass p-5 rounded-3xl border border-slate-800 flex flex-col min-h-[200px]"><div className="flex justify-between items-center mb-2"><h3 className="text-base font-black text-blue-400 flex items-center gap-2"><Icon name="globe"/> 封包攔截器</h3><button onClick={() => setIsSniffing(!isSniffing)} className="text-[10px] bg-blue-600/20 text-blue-400 px-2 py-1 rounded">{isSniffing ? 'STOP' : 'START'}</button></div><div className="bg-slate-950 p-3 rounded-lg font-mono text-[10px] text-blue-400 flex-grow overflow-hidden flex flex-col justify-end">{packets.map((p, i) => <div key={i}>{p}</div>)}</div></div>
+                                        <div className="glass p-5 rounded-3xl border border-slate-800 flex flex-col min-h-[200px]"><div className="flex justify-between items-center mb-2"><h3 className="text-base font-black text-purple-400 flex items-center gap-2"><Icon name="radio"/> 軌道覆寫</h3><button onClick={() => setIsOrbiting(!isOrbiting)} className="text-[10px] bg-purple-600/20 text-purple-400 px-2 py-1 rounded">{isOrbiting ? 'STOP' : 'START'}</button></div><div className="bg-slate-950 p-3 rounded-lg font-mono text-[10px] text-purple-400 flex-grow overflow-hidden flex flex-col justify-end">{orbitLog.map((l, i) => <div key={i}>{l}</div>)}</div></div>
+                                    </div>
+                                )}
+
+                                {/* [實用教學] */}
+                                {toolTab === 'utility' && (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 animate-in fade-in">
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col items-center justify-center min-h-[250px]"><h3 className="text-lg font-black text-blue-400 mb-4 flex items-center gap-2"><Icon name="clock"/> 自訂計時器</h3>{!isTimerRunning && timerSeconds === inputMinutes * 60 ? (<div className="flex items-center gap-2 mb-4"><input type="number" min="1" max="120" value={inputMinutes} onChange={(e) => { setInputMinutes(e.target.value); setTimerSeconds(e.target.value * 60); }} className="w-16 bg-slate-900 text-white text-center p-2 rounded-lg border border-slate-700" /><span className="text-slate-400 text-sm">分鐘</span></div>) : (<div className="text-6xl font-black text-white mb-6 font-mono tracking-widest">{Math.floor(timerSeconds/60).toString().padStart(2,'0')}:{(timerSeconds%60).toString().padStart(2,'0')}</div>)}<div className="flex gap-4 w-full"><button onClick={() => setIsTimerRunning(!isTimerRunning)} className="flex-1 py-3 rounded-xl font-bold text-sm bg-blue-600 text-white">{isTimerRunning ? '暫停' : '開始'}</button><button onClick={() => {setIsTimerRunning(false); setTimerSeconds(inputMinutes * 60);}} className="flex-1 py-3 rounded-xl font-bold text-sm bg-slate-800 text-slate-300">重置</button></div></div>
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col min-h-[250px]"><h3 className="text-lg font-black text-amber-400 mb-4 flex items-center gap-2"><Icon name="users"/> 隨機抽籤器</h3><textarea value={pickerInput} onChange={e=>setPickerInput(e.target.value)} placeholder="輸入名單，用逗號分隔" className="w-full bg-slate-950 p-3 rounded-xl font-mono text-xs text-white h-20 mb-4 outline-none" /><button onClick={()=>{const arr=pickerInput.split(',').filter(s=>s.trim()); if(arr.length) setPickerResult(arr[Math.floor(Math.random()*arr.length)].trim());}} className="w-full py-3 bg-amber-600/20 text-amber-400 rounded-xl font-bold mb-4 text-sm hover:bg-amber-600 hover:text-white transition-colors">立刻抽出</button><div className="bg-slate-950 p-3 rounded-xl text-center text-amber-400 font-black text-xl flex-grow flex items-center justify-center border border-slate-800">{pickerResult || "等待抽籤..."}</div></div>
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col items-center justify-center min-h-[250px] relative overflow-hidden"><h3 className="text-lg font-black text-teal-400 mb-2 flex items-center gap-2 relative z-10"><Icon name="coffee"/> 深呼吸放鬆</h3><p className="text-xs text-slate-500 mb-8 relative z-10">跟著圈圈節奏呼吸</p><div className="w-24 h-24 bg-teal-500/20 rounded-full flex items-center justify-center animate-breathe border-2 border-teal-400 relative z-10"><div className="w-12 h-12 bg-teal-400 rounded-full"></div></div></div>
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col min-h-[250px] lg:col-span-2"><h3 className="text-lg font-black text-indigo-400 mb-4 flex items-center gap-2"><Icon name="list"/> 待辦事項</h3><div className="flex gap-2 mb-4"><input value={newTodo} onChange={e=>setNewTodo(e.target.value)} onKeyPress={e=>{if(e.key==='Enter' && newTodo){setTodos([...todos,{id:Date.now(),t:newTodo,done:false}]); setNewTodo('');}}} placeholder="輸入任務..." className="flex-grow bg-slate-950 p-3 rounded-xl text-sm text-white outline-none" /><button onClick={()=>{if(newTodo){setTodos([...todos,{id:Date.now(),t:newTodo,done:false}]); setNewTodo('');}}} className="bg-indigo-600 px-4 rounded-xl text-white font-bold">新增</button></div><div className="flex-grow overflow-y-auto space-y-2">{todos.map(t=>(<div key={t.id} className="flex justify-between items-center bg-slate-900 p-3 rounded-lg"><span className={`text-sm cursor-pointer ${t.done?'text-slate-500 line-through':'text-white'}`} onClick={()=>setTodos(todos.map(x=>x.id===t.id?{...x,done:!x.done}:x))}>{t.t}</span><button onClick={()=>setTodos(todos.filter(x=>x.id!==t.id))} className="text-red-400"><Icon name="x" size={14}/></button></div>))}{todos.length===0 && <div className="text-center text-slate-500 text-sm py-4">目前沒有任務</div>}</div></div>
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col min-h-[250px]"><h3 className="text-lg font-black text-rose-400 mb-4 flex items-center gap-2"><Icon name="calendar"/> 倒數日曆</h3><input type="date" value={countDate} onChange={e=>setCountDate(e.target.value)} className="w-full bg-slate-950 p-3 rounded-xl text-sm text-white outline-none mb-4" /><div className="bg-slate-950 p-3 rounded-xl text-center text-rose-400 font-black text-2xl flex-grow flex items-center justify-center border border-slate-800">{countRes || "設定目標日"}</div></div>
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col min-h-[250px] lg:col-span-2"><h3 className="text-lg font-black text-emerald-400 mb-4 flex items-center gap-2"><Icon name="type"/> 字數統計器</h3><textarea value={wordText} onChange={e=>setWordText(e.target.value)} placeholder="貼上您的文章或程式碼..." className="w-full bg-slate-950 p-3 rounded-xl font-mono text-sm text-white flex-grow mb-4 outline-none" /><div className="flex gap-4"><div className="bg-slate-900 px-4 py-2 rounded-lg text-emerald-400 font-bold text-sm">字元數：{wordText.length}</div><div className="bg-slate-900 px-4 py-2 rounded-lg text-emerald-400 font-bold text-sm">單字估算：{wordText.trim() ? wordText.trim().split(/\s+/).length : 0}</div></div></div>
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col items-center min-h-[250px]"><h3 className="text-lg font-black text-white mb-4 flex items-center gap-2"><Icon name="grid"/> QR Code 產生</h3><input value={qrInput} onChange={e=>setQrInput(e.target.value)} placeholder="輸入網址或文字" className="w-full bg-slate-950 p-2 rounded-lg text-xs text-white mb-4 outline-none text-center" /><div className="bg-white p-2 rounded-lg"><img src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrInput)}`} alt="QR" className="w-32 h-32" /></div></div>
+                                    </div>
+                                )}
+
+                                {/* [創意實驗室] */}
+                                {toolTab === 'gadgets' && (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 animate-in fade-in">
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col"><h3 className="text-lg font-black text-purple-400 mb-4 flex items-center gap-2"><Icon name="speaker"/> 語音合成 TTS</h3><textarea value={ttsText} onChange={e=>setTtsText(e.target.value)} className="w-full bg-slate-950 p-3 rounded-xl font-mono text-sm text-white h-24 mb-4 outline-none" /><button onClick={playTTS} className="w-full py-3 bg-purple-600/20 text-purple-400 rounded-xl font-bold hover:bg-purple-600 hover:text-white transition-colors">播放語音</button></div>
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col"><h3 className="text-lg font-black text-fuchsia-400 mb-4 flex items-center gap-2"><Icon name="hash"/> 進制轉換器</h3><input value={unitVal} onChange={e=>setUnitVal(e.target.value)} type="number" placeholder="輸入十進制數字" className="w-full bg-slate-950 p-3 rounded-xl font-mono text-sm text-white mb-4 outline-none" /><div className="bg-slate-950 p-3 rounded-xl font-mono text-xs text-fuchsia-400 flex-grow space-y-2"><div>二進制: {unitVal ? Number(unitVal).toString(2) : '-'}</div><div>十六進制: {unitVal ? Number(unitVal).toString(16).toUpperCase() : '-'}</div><div>八進制: {unitVal ? Number(unitVal).toString(8) : '-'}</div></div></div>
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col"><h3 className="text-lg font-black text-green-400 mb-4 flex items-center gap-2"><Icon name="checkCircle"/> 密碼強度測試</h3><input value={passTest} onChange={e=>setPassTest(e.target.value)} placeholder="輸入密碼測試..." className="w-full bg-slate-950 p-3 rounded-xl text-sm text-white mb-4 outline-none" /><div className="h-4 w-full bg-slate-800 rounded-full mb-2 overflow-hidden"><div className={`h-full ${sharedSafetyScore(passTest)>70?'bg-green-500':sharedSafetyScore(passTest)>40?'bg-yellow-500':'bg-red-500'} transition-all`} style={{width:`${sharedSafetyScore(passTest)}%`}}></div></div><div className="text-right text-xs text-slate-400">Score: {sharedSafetyScore(passTest)}</div></div>
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col"><h3 className="text-lg font-black text-pink-400 mb-4 flex items-center gap-2"><Icon name="grid"/> 隨機色票機</h3><div className="flex flex-grow mb-4 rounded-xl overflow-hidden">{palette.map((c,i)=><div key={i} className="flex-1 flex items-end justify-center pb-2 text-[8px] font-black text-white/50" style={{backgroundColor:c}}>{c}</div>)}</div><button onClick={genPalette} className="w-full py-3 bg-pink-600/20 text-pink-400 rounded-xl font-bold hover:bg-pink-600 hover:text-white transition-colors">生成新色彩</button></div>
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col items-center"><h3 className="text-lg font-black text-sky-400 mb-4 flex items-center gap-2 w-full"><Icon name="grid"/> 像素繪圖板</h3><div className="grid grid-cols-8 gap-0.5 bg-slate-800 p-0.5 rounded border border-slate-700">{pixels.map((c,i)=><div key={i} onClick={()=>togglePixel(i)} className="w-6 h-6 cursor-pointer rounded-sm hover:opacity-80" style={{backgroundColor:c}}></div>)}</div><button onClick={()=>setPixels(Array(64).fill('transparent'))} className="mt-4 text-xs text-slate-500 hover:text-white">清除畫布</button></div>
+                                        <div className="glass p-6 rounded-3xl border border-slate-800 flex flex-col items-center justify-center relative overflow-hidden"><h3 className="text-lg font-black text-stone-400 mb-4 flex items-center gap-2 z-10"><Icon name="music"/> 白噪音模擬器</h3><button onClick={()=>{setWnPlaying(!wnPlaying); showToast(wnPlaying?"已停止":"視覺模擬播放中");}} className={`w-16 h-16 rounded-full flex items-center justify-center font-bold z-10 transition-all ${wnPlaying?'bg-stone-600 text-white animate-pulse':'bg-stone-800 text-stone-400'}`}>{wnPlaying ? 'STOP' : 'PLAY'}</button>{wnPlaying && <div className="absolute inset-0 bg-[radial-gradient(circle,rgba(168,162,158,0.2)_0%,transparent_70%)] animate-ping opacity-50 pointer-events-none"></div>}</div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* 指揮中心 (Admin) */}
+                        {view === 'admin' && appUser && (
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-in slide-in-from-bottom-5 pb-20">
+                                <div className="lg:col-span-4 space-y-6">
+                                    <div className="glass p-6 rounded-3xl border-l-4 border-red-500 flex flex-col h-[600px]">
+                                        <h2 className="text-xl font-black text-white flex items-center gap-2 mb-4"><Icon name="alert" size={24} className="text-red-500"/> 安全警報日誌</h2>
+                                        <div className="flex-grow overflow-y-auto space-y-3 pr-2">
+                                            {alerts.length === 0 && <p className="text-slate-500 text-sm text-center mt-10">目前沒有異常活動</p>}
+                                            {alerts.map(a => (
+                                                <div key={a.id} className="bg-red-900/20 border border-red-500/30 p-3 rounded-xl">
+                                                    <div className="flex justify-between items-start mb-1">
+                                                        <span className="text-red-400 font-bold text-sm">{a.username}</span>
+                                                        <span className="text-slate-500 text-[10px]">{new Date(a.t).toLocaleTimeString()}</span>
+                                                    </div>
+                                                    <p className="text-white text-xs">{a.action}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="lg:col-span-8">
+                                    <div className="glass rounded-3xl overflow-hidden h-[600px] flex flex-col border border-slate-800">
+                                        <div className="p-5 border-b border-slate-800 bg-slate-800/30 flex justify-between items-center"><h2 className="text-xl font-black text-white">名單與即時動態 ({allUsers.length})</h2></div>
+                                        <div className="overflow-y-auto flex-grow p-2">
+                                            {allUsers.map(u => {
+                                                const isOnline = u.lastActive && (Date.now() - u.lastActive < 180000);
+                                                return (
+                                                    <div key={u.uid} className="flex justify-between items-center p-4 border border-slate-800/50 mb-2 rounded-xl bg-slate-900/50 hover:bg-slate-800/50 transition-colors">
+                                                        <div className="flex items-center gap-4">
+                                                            <div className="relative">
+                                                                <div className="w-10 h-10 bg-indigo-900/50 rounded-full flex items-center justify-center text-white font-bold border border-indigo-500/30">{u.username.charAt(0).toUpperCase()}</div>
+                                                                <div className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-slate-900 ${isOnline ? 'bg-green-500' : 'bg-slate-500'}`}></div>
+                                                            </div>
+                                                            <div>
+                                                                <p className="font-bold text-sm md:text-base text-white">{u.username} {u.banned && <span className="text-red-500 text-[9px] ml-2 border border-red-500/30 px-1 rounded">[已凍結]</span>}</p>
+                                                                <div className="flex items-center gap-2 mt-1">
+                                                                    <span className="text-[10px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded">{u.email}</span>
+                                                                    {isOnline && <span className="text-[10px] text-emerald-400 bg-emerald-900/30 border border-emerald-500/30 px-2 py-0.5 rounded animate-pulse">{u.currentActivity}</span>}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex gap-2">
+                                                            {u.role !== 'admin' && (
+                                                                <button onClick={() => { if (isCloud && window.db) window.db.collection("customRegistry").doc(u.uid).update({ banned: !u.banned }); }} className={`p-2 rounded-lg ${u.banned ? 'bg-green-600/20 text-green-400 hover:bg-green-600/40' : 'bg-red-600/20 text-red-400 hover:bg-red-600/40'}`} title={u.banned ? "解鎖" : "凍結"}><Icon name={u.banned ? "play" : "stop"} size={16}/></button>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    {/* AI 助理 */}
+                    {appUser && (
+                        <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+                            {isChatOpen && (
+                                <div className="glass w-72 md:w-80 h-96 mb-4 rounded-3xl flex flex-col overflow-hidden border border-indigo-500/30 shadow-2xl animate-in slide-in-from-bottom-5">
+                                    <div className="bg-indigo-600 p-3 flex justify-between items-center">
+                                        <div className="flex items-center gap-2 text-white font-bold text-sm"><Icon name="bot" size={18} /> Hi客 AI (V36)</div>
+                                        <button onClick={() => setIsChatOpen(false)} className="text-white hover:text-indigo-200"><Icon name="x" size={18} /></button>
+                                    </div>
+                                    <div className="flex-grow p-3 overflow-y-auto flex flex-col gap-3 bg-slate-900/90">
+                                        {chatHistory.map((msg, idx) => (
+                                            <div key={idx} className={`max-w-[90%] p-3 text-xs leading-relaxed ${msg.role === 'ai' ? 'bg-slate-800 text-indigo-100 self-start chat-bubble-ai border border-slate-700' : 'bg-indigo-600 text-white self-end chat-bubble-user'}`}>{msg.text}</div>
+                                        ))}
+                                        {isAiTyping && <div className="bg-slate-800 text-indigo-100 p-3 text-xs self-start chat-bubble-ai animate-pulse border border-slate-700">思考中...</div>}
+                                        <div ref={chatEndRef} />
+                                    </div>
+                                    <form onSubmit={handleChatSubmit} className="p-2 bg-slate-950 border-t border-slate-800 flex gap-2">
+                                        <input value={chatInput} onChange={e => setChatInput(e.target.value)} placeholder="問我任何系統問題..." className="flex-grow bg-slate-900 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-indigo-500 border border-slate-700" disabled={isAiTyping} />
+                                        <button type="submit" className="bg-indigo-600 text-white p-2 rounded-lg" disabled={isAiTyping}><Icon name="send" size={16}/></button>
+                                    </form>
+                                </div>
+                            )}
+                            <button onClick={() => setIsChatOpen(!isChatOpen)} className="w-12 h-12 md:w-14 md:h-14 bg-indigo-600 rounded-full flex items-center justify-center text-white shadow-[0_0_20px_rgba(79,70,229,0.5)] hover:scale-110 transition-transform">
+                                <Icon name={isChatOpen ? "x" : "messageSquare"} size={24} />
+                            </button>
+                        </div>
+                    )}
+
+                    {toast && <div className="fixed bottom-10 left-1/2 -translate-x-1/2 glass border border-slate-700 bg-slate-900/90 px-8 py-3 rounded-full text-white font-bold animate-in slide-in-from-bottom-10 text-sm whitespace-nowrap z-[100] shadow-2xl">{toast}</div>}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
